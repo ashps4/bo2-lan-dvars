@@ -26,12 +26,12 @@ jobs:
           cd /tmp/gsc-tool
           /tmp/pm/premake5 gmake
           cd build
-          make config=release xsk-tool -j$(nproc)
+          make -f xsk-tool.make config=release_x64 -j$(nproc)
 
       - name: Compile GSC to PS4 GSCC
         run: |
           mkdir -p out
-          GSC_BIN=$(find /tmp/gsc-tool -type f -name "gsc-tool" | head -n 1)
+          GSC_BIN=$(find /tmp/gsc-tool -type f -executable -name "gsc-tool" | head -n 1)
           "$GSC_BIN" -m comp -g t6 -s pc lan_dvars.gsc
           find compiled -type f -exec cp {} out/lan_dvars.gscc \;
 
