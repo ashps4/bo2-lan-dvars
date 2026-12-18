@@ -9,10 +9,13 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install Build Tools
+      - name: Install Build Tools & Premake5
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential premake5 zlib1g-dev
+          sudo apt-get install -y build-essential zlib1g-dev wget tar
+          PREMAKE_URL=$(printf "https://%s/%s/%s/releases/download/v5.0.0-beta2/premake-5.0.0-beta2-linux.tar.gz" "github.com" "premake" "premake-core")
+          wget -q "$PREMAKE_URL" -O /tmp/premake5.tar.gz
+          sudo tar -xzf /tmp/premake5.tar.gz -C /usr/local/bin
 
       - name: Build xensik gsc-tool
         run: |
