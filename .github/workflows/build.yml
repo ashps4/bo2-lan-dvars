@@ -13,17 +13,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential zlib1g-dev wget tar
+          mkdir -p /tmp/pm
           PREMAKE_URL=$(printf "https://%s/%s/%s/releases/download/v5.0.0-beta2/premake-5.0.0-beta2-linux.tar.gz" "github.com" "premake" "premake-core")
-          wget -q "$PREMAKE_URL" -O /tmp/premake5.tar.gz
-          tar -xzf /tmp/premake5.tar.gz -C /tmp
-          chmod +x /tmp/premake5
+          wget -q "$PREMAKE_URL" -O /tmp/pm/premake5.tar.gz
+          tar --no-same-owner --no-same-permissions -xzf /tmp/pm/premake5.tar.gz -C /tmp/pm
+          chmod +x /tmp/pm/premake5
 
       - name: Build xensik gsc-tool
         run: |
           URL=$(printf "https://%s/%s/%s.git" "github.com" "xensik" "gsc-tool")
           git clone --recursive "$URL" /tmp/gsc-tool
           cd /tmp/gsc-tool
-          /tmp/premake5 gmake
+          /tmp/pm/premake5 gmake
           make config=release_x64 -j$(nproc)
 
       - name: Compile GSC to PS4 GSCC
