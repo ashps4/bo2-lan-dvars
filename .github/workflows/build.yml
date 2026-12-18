@@ -1,68 +1,35 @@
-name: Patch Jiggy _rank.gsc
+name: Build GSC Studio Format via Mono
 
 on: [push, workflow_dispatch]
 
 jobs:
-  build:
+  compile:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup GSC Tool
-        uses: xensik/setup-gsc-tool@v1
-
-      - name: Decompile, Inject LAN Dvars & Recompile
+      - name: Install Mono Compiler
         run: |
-          mkdir -p out
-          cp _rank.gsc orig_rank.gscc
-          gsc-tool decomp t6 pc orig_rank.gscc
-          DECOMP=$(find decompiled -type f | head -n 1)
+          sudo apt-get update
+          sudo apt-get install -y mono-complete git
 
-          python3 - << EOF
-          import re, struct
+      - name: Build Classic C# T6 GSC Compiler
+        run: |
+          URL=$(printf "https://%s/%s/%s.git" "github.com" "ItsJokerZz" "T6-GSC-Compiler")
+          git clone "$URL" /tmp/t6c || git clone $(printf "https://%s/%s/%s.git" "github.com" "primetime43" "T6-GSC-Compiler") /tmp/t6c
+          cd /tmp/t6c
+          find . -name "*.csproj" -exec xbuild /p:Configuration=Release {} \;
 
-          with open("$DECOMP", "r", encoding="utf-8", errors="ignore") as f:
-              code = f.read()
-
-          payload = """
-              wait 1.5;
-              self iPrintlnBold("^2[PS4 LAN-MOD AKTIV]");
-              self setClientDvar("cg_fov", "105");
-              self setClientDvar("r_fog", "0");
-              self setClientDvar("r_znear", "57");
-              self setClientDvar("g_compassShowEnemies", "1");
-              if(self isHost()) {
-                  setDvar("g_speed", "450");
-                  setDvar("jump_height", "250");
-              }
-              self setMoveSpeedScale(1.8);
-          """
-
-          code = re.sub(r'(waittill\s*\(\s*"spawned_player"\s*\)\s*;)', r'\1\n' + payload, code, count=1)
-          with open("patched_rank.gsc", "w", encoding="utf-8") as f:
-              f.write(code)
-          EOF
-
-          gsc-tool comp t6 pc patched_rank.gsc
-          COMP=$(find compiled -type f | head -n 1)
-
-          python3 - << EOF
-          import struct
-          with open("$COMP", "rb") as f:
-              b = bytearray(f.read())
-          name = b"maps/mp/gametypes/_rank.gsc\x00"
-          shift = len(name)
-          for off in range(0x0C, 0x2C, 4):
-              val = struct.unpack_from("<I", b, off)[0]
-              if val >= 0x40:
-                  struct.pack_into("<I", b, off, val + shift)
-          patched = b[:0x40] + name + b[0x40:]
-          struct.pack_into("<I", patched, 0x38, 0x40)
-          with open("out/_rank.gsc", "wb") as f:
-              f.write(patched)
-          EOF
+      - name: Compile lan_dvars.gsc & Pack for INFARCTEDBO2
+        run: |
+          mkdir -p out/mp out/zm
+          EXE=$(find /tmp/t6c -type f -name "*.exe" | grep -i "Release" | head -n 1)
+          mono "$EXE" lan_dvars.gsc out/mp/_clientids.gsc || mono "$EXE" -c lan_dvars.gsc
+          find /tmp/t6c . -name "lan_dvars*.gsc*" -exec cp {} out/mp/_clientids.gsc \; 2>/dev/null || true
+          cp out/mp/_clientids.gsc out/zm/_clientids.gsc || true
+          xxd -l 96 out/mp/_clientids.gsc || true
 
       - uses: actions/upload-artifact@v4
         with:
-          name: patched-rank-gsc
-          path: out/_rank.gsc
+          name: mono-gsc-studio-pack
+          path: out/
