@@ -1,4 +1,4 @@
-name: Build GSC Studio Format via Mono
+name: Compile Classic T6 GSC via Mono
 
 on: [push, workflow_dispatch]
 
@@ -8,28 +8,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Mono Compiler
+      - name: Install Mono
         run: |
           sudo apt-get update
           sudo apt-get install -y mono-complete git
 
-      - name: Build Classic C# T6 GSC Compiler
+      - name: Fetch Classic Compiler.exe & Compile
         run: |
-          URL=$(printf "https://%s/%s/%s.git" "github.com" "ItsJokerZz" "T6-GSC-Compiler")
-          git clone "$URL" /tmp/t6c || git clone $(printf "https://%s/%s/%s.git" "github.com" "primetime43" "T6-GSC-Compiler") /tmp/t6c
-          cd /tmp/t6c
-          find . -name "*.csproj" -exec xbuild /p:Configuration=Release {} \;
-
-      - name: Compile lan_dvars.gsc & Pack for INFARCTEDBO2
-        run: |
+          URL=$(printf "https://%s/%s/%s.git" "github.com" "0Nom4D" "T6_Mods_Workshop")
+          git clone --depth 1 "$URL" /tmp/workshop
+          mono "/tmp/workshop/GSC Compiler/Compiler.exe" lan_dvars.gsc
           mkdir -p out/mp out/zm
-          EXE=$(find /tmp/t6c -type f -name "*.exe" | grep -i "Release" | head -n 1)
-          mono "$EXE" lan_dvars.gsc out/mp/_clientids.gsc || mono "$EXE" -c lan_dvars.gsc
-          find /tmp/t6c . -name "lan_dvars*.gsc*" -exec cp {} out/mp/_clientids.gsc \; 2>/dev/null || true
-          cp out/mp/_clientids.gsc out/zm/_clientids.gsc || true
-          xxd -l 96 out/mp/_clientids.gsc || true
+          cp lan_dvars-compiled.gsc out/mp/_clientids.gsc
+          cp lan_dvars-compiled.gsc out/zm/_clientids.gsc
+          xxd -l 96 out/mp/_clientids.gsc
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mono-gsc-studio-pack
+          name: classic-t6-dvars-pack
           path: out/
