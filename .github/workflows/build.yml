@@ -19,7 +19,7 @@ jobs:
           URL=$(printf "https://%s/%s/%s.git" "github.com" "xensik" "gsc-tool")
           git clone --recursive "$URL" /tmp/gsc-tool
           cd /tmp/gsc-tool
-          find src -name "*.cpp" ! -name "*test*" | xargs -P 4 -I {} g++ -std=c++20 -O2 -Iinclude -Ideps/cxxopts/include -c {} -o {}.o
+          find src -name "*.cpp" ! -name "*test*" | xargs -P 4 -I {} g++ -std=c++20 -fpermissive -O2 -Iinclude -Ideps/cxxopts/include -c {} -o {}.o
           g++ $(find src -name "*.cpp.o") -lz -o /tmp/gsc-tool/gsc-tool
 
       - name: Compile GSC to PS4 GSCC
