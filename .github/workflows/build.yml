@@ -9,23 +9,13 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install Compiler
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y g++ zlib1g-dev git
-
-      - name: Build xensik gsc-tool directly
+      - name: Build & Compile via Official Dockerfile
         run: |
           URL=$(printf "https://%s/%s/%s.git" "github.com" "xensik" "gsc-tool")
           git clone --recursive "$URL" /tmp/gsc-tool
-          cd /tmp/gsc-tool
-          find src -name "*.cpp" ! -name "*test*" | xargs -P 4 -I {} g++ -std=c++20 -fpermissive -O2 -Iinclude -Ideps/cxxopts/include -c {} -o {}.o
-          g++ $(find src -name "*.cpp.o") -lz -o /tmp/gsc-tool/gsc-tool
-
-      - name: Compile GSC to PS4 GSCC
-        run: |
+          docker build -t gsc-tool /tmp/gsc-tool
           mkdir -p out
-          /tmp/gsc-tool/gsc-tool -m comp -g t6 -s pc lan_dvars.gsc
+          docker run --rm -v "$PWD:/work" -w /work gsc-tool -m comp -g t6 -s pc lan_dvars.gsc
           find compiled -type f -exec cp {} out/lan_dvars.gscc \;
 
       - name: Upload GSCC Artifact
@@ -33,3 +23,4 @@ jobs:
         with:
           name: bo2-lan-dvars-gscc
           path: out/lan_dvars.gscc
+
