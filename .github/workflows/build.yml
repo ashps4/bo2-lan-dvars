@@ -1,9 +1,9 @@
-name: Build BO2 PS4 GSCC
+name: Compare & Build GSC
 
 on: [push, workflow_dispatch]
 
 jobs:
-  compile:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,14 +11,12 @@ jobs:
       - name: Setup GSC Tool
         uses: xensik/setup-gsc-tool@v1
 
-      - name: Compile GSC to PS4 GSCC
+      - name: Inspect Working vs Compiled Header
         run: |
-          mkdir -p out
+          echo "=== WORKING JIGGY _rank.gsc HEADER ==="
+          xxd -l 96 _rank.gsc
+          echo "=== COMPILING OUR lan_dvars.gsc ==="
           gsc-tool comp t6 pc lan_dvars.gsc
-          find compiled -type f -exec cp {} out/lan_dvars.gscc \;
-
-      - name: Upload GSCC Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: bo2-lan-dvars-gscc
-          path: out/lan_dvars.gscc
+          OUR_FILE=$(find compiled -type f | head -n 1)
+          echo "=== OUR COMPILED HEADER ==="
+          xxd -l 96 "$OUR_FILE"
