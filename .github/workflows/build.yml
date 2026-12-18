@@ -1,9 +1,9 @@
-name: Decompile Working GSC Files
+name: Build BO2 PS4 GSCC
 
 on: [push, workflow_dispatch]
 
 jobs:
-  decompile:
+  compile:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,18 +11,14 @@ jobs:
       - name: Setup GSC Tool
         uses: xensik/setup-gsc-tool@v1
 
-      - name: Inspect Header & Decompile
+      - name: Compile GSC to PS4 GSCC
         run: |
-          mkdir -p out/decompiled
-          xxd -l 64 _rank.gsc
-          for f in _ambientpackage.gsc _development_dvars.gsc _rank.gsc _sticky_grenade.gsc; do
-            cp "$f" "${f}c"
-            gsc-tool decomp t6 pc "${f}c" || gsc-tool decomp t6 ps4 "${f}c" || true
-          done
-          find decompiled -type f -exec cp {} out/decompiled/ \; || true
+          mkdir -p out
+          gsc-tool comp t6 pc lan_dvars.gsc
+          find compiled -type f -exec cp {} out/lan_dvars.gscc \;
 
-      - name: Upload Decompiled Source
+      - name: Upload GSCC Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jiggy-decompiled-source
-          path: out/decompiled/
+          name: bo2-lan-dvars-gscc
+          path: out/lan_dvars.gscc
