@@ -14,7 +14,7 @@ jobs:
       - name: Compile GSC to PS4 GSCC
         run: |
           mkdir -p out
-          gsc-tool -m comp -g t6 -s pc lan_dvars.gsc
+          gsc-tool comp t6 ps4 lan_dvars.gsc
           find compiled -type f -exec cp {} out/lan_dvars.gscc \;
 
       - name: Upload GSCC Artifact
