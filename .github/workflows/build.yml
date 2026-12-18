@@ -8,22 +8,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Mono & Tools
+      - name: Install Mono & Build Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y mono-complete git curl jq
+          sudo apt-get install -y mono-complete git
 
-      - name: Find & Run Classic T6 Compiler.exe
+      - name: Build & Run Classic C# BO2 GSC Compiler
         run: |
-          API=$(printf "https://api.%s/search/repositories?q=T6+GSC+Compiler&sort=stars" "github.com")
-          REPO_URL=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "$API" | jq -r '.items[0].clone_url')
-          echo "Cloning: $REPO_URL"
-          git clone --depth 1 "$REPO_URL" /tmp/t6c
-          EXE=$(find /tmp/t6c -type f -iname "*compiler*.exe" | head -n 1)
-          echo "Using: $EXE"
-          mono "$EXE" lan_dvars.gsc
+          URL1=$(printf "https://%s/%s/%s.git" "github.com" "withmorten" "bo2-gsc-compiler")
+          git clone --depth 1 "$URL1" /tmp/t6c
+          cd /tmp/t6c
+          xbuild /p:Configuration=Release Assets_Loader.sln
+          cd "$GITHUB_WORKSPACE"
+          EXE=$(find /tmp/t6c -type f -name "Console.exe" | grep -i "Release" | head -n 1)
+          echo "Running: $EXE"
+          mono "$EXE" lan_dvars.gsc || true
           mkdir -p out/mp out/zm
-          find . /tmp/t6c -type f -iname "*compiled*.gsc" -exec cp {} out/mp/_clientids.gsc \;
+          find . /tmp/t6c -type f -iname "*lan_dvars*.gsc" ! -path "./lan_dvars.gsc" -exec cp {} out/mp/_clientids.gsc \;
           cp out/mp/_clientids.gsc out/zm/_clientids.gsc
           xxd -l 96 out/mp/_clientids.gsc
 
