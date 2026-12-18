@@ -19,7 +19,7 @@ jobs:
           git clone --depth 1 "$URL1" /tmp/t6c
           cd /tmp/t6c
           xbuild /p:Configuration=Release Compiler/Compiler.csproj
-          mcs -r:/tmp/t6c/Compiler/bin/Release/Compiler.dll -out:/tmp/t6c/Compiler/bin/Release/Console.exe Console/*.cs
+          mcs -r:/tmp/t6c/Compiler/bin/Release/Compiler.dll -r:/tmp/t6c/Compiler/bin/Release/Irony.dll -out:/tmp/t6c/Compiler/bin/Release/Console.exe Console/*.cs
           cd "$GITHUB_WORKSPACE"
           mono /tmp/t6c/Compiler/bin/Release/Console.exe lan_dvars.gsc || true
           mkdir -p out/mp out/zm
