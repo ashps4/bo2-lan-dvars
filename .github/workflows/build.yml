@@ -6,17 +6,15 @@ jobs:
   compile:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Download Prebuilt gsc-tool & Compile
+      - name: Setup GSC Tool
+        uses: xensik/setup-gsc-tool@v1
+
+      - name: Compile GSC to PS4 GSCC
         run: |
-          URL=$(printf "https://%s/%s/%s/releases/latest/download/gsc-tool-linux-amd64-release.tar.gz" "github.com" "xensik" "gsc-tool")
-          wget -q "$URL" -O /tmp/gsc-tool.tar.gz || curl -sL "$URL" -o /tmp/gsc-tool.tar.gz
-          mkdir -p /tmp/bin out
-          tar -xzf /tmp/gsc-tool.tar.gz -C /tmp/bin
-          chmod +x /tmp/bin/gsc-tool
-          /tmp/bin/gsc-tool -m comp -g t6 -s pc lan_dvars.gsc
+          mkdir -p out
+          gsc-tool -m comp -g t6 -s pc lan_dvars.gsc
           find compiled -type f -exec cp {} out/lan_dvars.gscc \;
 
       - name: Upload GSCC Artifact
@@ -24,4 +22,3 @@ jobs:
         with:
           name: bo2-lan-dvars-gscc
           path: out/lan_dvars.gscc
-
