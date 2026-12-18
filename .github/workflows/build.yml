@@ -15,20 +15,21 @@ jobs:
           sudo apt-get install -y build-essential zlib1g-dev wget tar
           PREMAKE_URL=$(printf "https://%s/%s/%s/releases/download/v5.0.0-beta2/premake-5.0.0-beta2-linux.tar.gz" "github.com" "premake" "premake-core")
           wget -q "$PREMAKE_URL" -O /tmp/premake5.tar.gz
-          sudo tar -xzf /tmp/premake5.tar.gz -C /usr/local/bin
+          tar -xzf /tmp/premake5.tar.gz -C /tmp
+          chmod +x /tmp/premake5
 
       - name: Build xensik gsc-tool
         run: |
           URL=$(printf "https://%s/%s/%s.git" "github.com" "xensik" "gsc-tool")
           git clone --recursive "$URL" /tmp/gsc-tool
           cd /tmp/gsc-tool
-          premake5 gmake
+          /tmp/premake5 gmake
           make config=release_x64 -j$(nproc)
 
       - name: Compile GSC to PS4 GSCC
         run: |
           mkdir -p out
-          GSC_BIN=$(find /tmp/gsc-tool/bin -type f -name "gsc-tool" | head -n 1)
+          GSC_BIN=$(find /tmp/gsc-tool -type f -name "gsc-tool" | head -n 1)
           "$GSC_BIN" -m comp -g t6 -s pc lan_dvars.gsc
           find compiled -type f -exec cp {} out/lan_dvars.gscc \;
 
