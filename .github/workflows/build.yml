@@ -1,10 +1,6 @@
 name: Build BO2 PS4 GSCC
 
-on:
-  push:
-    paths:
-      - '**.gsc'
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
   compile:
@@ -20,8 +16,8 @@ jobs:
 
       - name: Build xensik gsc-tool
         run: |
-          REPO="https://github.com"
-          git clone --recursive "$REPO" /tmp/gsc-tool
+          URL=$(printf "https://%s/%s/%s.git" "github.com" "xensik" "gsc-tool")
+          git clone --recursive "$URL" /tmp/gsc-tool
           cd /tmp/gsc-tool
           premake5 gmake
           make config=release_x64 -j$(nproc)
