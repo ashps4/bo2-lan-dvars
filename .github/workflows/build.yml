@@ -15,8 +15,8 @@ jobs:
 
       - name: Find & Run Classic T6 Compiler.exe
         run: |
-          API=$(printf "https://api.%s/search/repositories?q=T6+GSC+Compiler+in:name,description&sort=stars" "github.com")
-          REPO_URL=$(curl -s "$API" | jq -r '.items[0].clone_url')
+          API=$(printf "https://api.%s/search/repositories?q=T6+GSC+Compiler&sort=stars" "github.com")
+          REPO_URL=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "$API" | jq -r '.items[0].clone_url')
           echo "Cloning: $REPO_URL"
           git clone --depth 1 "$REPO_URL" /tmp/t6c
           EXE=$(find /tmp/t6c -type f -iname "*compiler*.exe" | head -n 1)
