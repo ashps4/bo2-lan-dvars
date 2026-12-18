@@ -8,7 +8,7 @@ onplayerconnect()
 {
     for(;;)
     {
-        level waittill("connecting", player);
+        level waittill("connected", player);
         player.clientid = level.clientid;
         level.clientid++;
         player thread onplayerspawned();
@@ -21,30 +21,24 @@ onplayerspawned()
     for(;;)
     {
         self waittill("spawned_player");
-        wait 0.25;
+        
+        // WICHTIG: 2 Sekunden warten, bis die Map komplett geladen ist!
+        wait 2.0;
 
-        // Text-Feedback auf beiden Konsolen
         self iPrintlnBold("^2[PS4 LAN-MOD AKTIV]");
-        self iPrintln("^2[LAN-MOD] ^7Dvars geladen!");
+        self iPrintln("^2[LAN-MOD] ^7FOV 105 & Speed x1.8!");
 
-        // Client-Dvars (Host & 2. Konsole)
         self setClientDvar("cg_fov", "105");
-        self setClientDvar("cg_gun_x", "4");
         self setClientDvar("r_fog", "0");
         self setClientDvar("r_znear", "57");
         self setClientDvar("g_compassShowEnemies", "1");
-        self setClientDvar("cg_laserForceOn", "1");
 
-        // Server-Dvars (Host)
         if(self isHost())
         {
             setDvar("g_speed", "450");
             setDvar("jump_height", "250");
             setDvar("bg_fallDamageMinHeight", "9999");
             setDvar("bg_fallDamageMaxHeight", "9999");
-            setDvar("perk_weapRateMultiplier", "0.35");
-            setDvar("perk_weapReloadMultiplier", "0.05");
-            setDvar("g_knockback", "80000");
         }
 
         self setMoveSpeedScale(1.8);
