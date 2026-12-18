@@ -21,13 +21,17 @@ jobs:
           xbuild /p:Configuration=Release Compiler/Compiler.csproj
           mcs -r:/tmp/t6c/Compiler/bin/Release/Compiler.dll -r:/tmp/t6c/Compiler/bin/Release/Irony.dll -out:/tmp/t6c/Compiler/bin/Release/Console.exe Console/*.cs
           cd "$GITHUB_WORKSPACE"
-          mono /tmp/t6c/Compiler/bin/Release/Console.exe lan_dvars.gsc || true
+          mono /tmp/t6c/Compiler/bin/Release/Console.exe lan_dvars.gsc
+          ls -la
           mkdir -p out/mp out/zm
-          find . /tmp/t6c -type f -iname "*lan_dvars*.gsc" ! -path "./lan_dvars.gsc" -exec cp {} out/mp/_clientids.gsc \;
-          cp out/mp/_clientids.gsc out/zm/_clientids.gsc
+          OUT_FILE=$(find . /tmp/t6c -maxdepth 4 -type f \( -iname "*.gsc" -o -iname "*.gscc" \) ! -name "lan_dvars.gsc" ! -name "_rank.gsc" ! -name "_ambientpackage.gsc" ! -name "_development_dvars.gsc" ! -name "_sticky_grenade.gsc" -printf "%T@ %p\n" | sort -n | tail -n 1 | cut -d' ' -f2-)
+          echo "Found output: $OUT_FILE"
+          cp "$OUT_FILE" out/mp/_clientids.gsc
+          cp "$OUT_FILE" out/zm/_clientids.gsc
           xxd -l 96 out/mp/_clientids.gsc
 
       - uses: actions/upload-artifact@v4
         with:
           name: classic-t6-dvars-pack
           path: out/
+
