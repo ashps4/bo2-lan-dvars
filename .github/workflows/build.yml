@@ -18,11 +18,10 @@ jobs:
           URL1=$(printf "https://%s/%s/%s.git" "github.com" "withmorten" "bo2-gsc-compiler")
           git clone --depth 1 "$URL1" /tmp/t6c
           cd /tmp/t6c
-          xbuild /p:Configuration=Release Assets_Loader.sln
+          xbuild /p:Configuration=Release Compiler/Compiler.csproj
+          mcs -r:/tmp/t6c/Compiler/bin/Release/Compiler.dll -out:/tmp/t6c/Compiler/bin/Release/Console.exe Console/*.cs
           cd "$GITHUB_WORKSPACE"
-          EXE=$(find /tmp/t6c -type f -name "Console.exe" | grep -i "Release" | head -n 1)
-          echo "Running: $EXE"
-          mono "$EXE" lan_dvars.gsc || true
+          mono /tmp/t6c/Compiler/bin/Release/Console.exe lan_dvars.gsc || true
           mkdir -p out/mp out/zm
           find . /tmp/t6c -type f -iname "*lan_dvars*.gsc" ! -path "./lan_dvars.gsc" -exec cp {} out/mp/_clientids.gsc \;
           cp out/mp/_clientids.gsc out/zm/_clientids.gsc
