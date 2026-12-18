@@ -25,6 +25,7 @@ jobs:
           git clone --recursive "$URL" /tmp/gsc-tool
           cd /tmp/gsc-tool
           /tmp/pm/premake5 gmake
+          cd build
           make config=release_x64 -j$(nproc)
 
       - name: Compile GSC to PS4 GSCC
