@@ -26,7 +26,7 @@ jobs:
           cd /tmp/gsc-tool
           /tmp/pm/premake5 gmake
           cd build
-          make config=release_x64 -j$(nproc)
+          make config=release xsk-tool -j$(nproc)
 
       - name: Compile GSC to PS4 GSCC
         run: |
