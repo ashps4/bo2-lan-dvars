@@ -21,12 +21,10 @@ onplayerspawned()
     for(;;)
     {
         self waittill("spawned_player");
-        
-        // WICHTIG: 2 Sekunden warten, bis die Map komplett geladen ist!
         wait 2.0;
 
         self iPrintlnBold("^2[PS4 LAN-MOD AKTIV]");
-        self iPrintln("^2[LAN-MOD] ^7FOV 105 & Speed x1.8!");
+        self iPrintln("^2[LAN-MOD] ^7Client-Dvars aktiv!");
 
         self setClientDvar("cg_fov", "105");
         self setClientDvar("r_fog", "0");
