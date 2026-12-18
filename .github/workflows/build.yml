@@ -9,13 +9,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Build & Compile via Official Dockerfile
+      - name: Download Prebuilt gsc-tool & Compile
         run: |
-          URL=$(printf "https://%s/%s/%s.git" "github.com" "xensik" "gsc-tool")
-          git clone --recursive "$URL" /tmp/gsc-tool
-          docker build -t gsc-tool /tmp/gsc-tool
-          mkdir -p out
-          docker run --rm -v "$PWD:/work" -w /work gsc-tool -m comp -g t6 -s pc lan_dvars.gsc
+          URL=$(printf "https://%s/%s/%s/releases/latest/download/gsc-tool-linux-amd64-release.tar.gz" "github.com" "xensik" "gsc-tool")
+          wget -q "$URL" -O /tmp/gsc-tool.tar.gz || curl -sL "$URL" -o /tmp/gsc-tool.tar.gz
+          mkdir -p /tmp/bin out
+          tar -xzf /tmp/gsc-tool.tar.gz -C /tmp/bin
+          chmod +x /tmp/bin/gsc-tool
+          /tmp/bin/gsc-tool -m comp -g t6 -s pc lan_dvars.gsc
           find compiled -type f -exec cp {} out/lan_dvars.gscc \;
 
       - name: Upload GSCC Artifact
