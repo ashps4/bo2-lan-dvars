@@ -1,4 +1,4 @@
-name: Build INFARCTED SPRX Compatible GSC
+name: Patch Jiggy _rank.gsc
 
 on: [push, workflow_dispatch]
 
@@ -11,50 +11,58 @@ jobs:
       - name: Setup GSC Tool
         uses: xensik/setup-gsc-tool@v1
 
-      - name: Compile & Patch 0x40 Script Name Header
+      - name: Decompile, Inject LAN Dvars & Recompile
         run: |
-          gsc-tool comp t6 pc lan_dvars.gsc
-          OUR_FILE=$(find compiled -type f | head -n 1)
-          mkdir -p out/mp out/zm
+          mkdir -p out
+          cp _rank.gsc orig_rank.gscc
+          gsc-tool decomp t6 pc orig_rank.gscc
+          DECOMP=$(find decompiled -type f | head -n 1)
 
-          python3 - << 'EOF'
-          import struct
+          python3 - << EOF
+          import re, struct
 
-          with open("compiled/t6/lan_dvars.gsc", "rb") as f:
-              data = bytearray(f.read())
+          with open("$DECOMP", "r", encoding="utf-8", errors="ignore") as f:
+              code = f.read()
 
-          def patch_gsc_name(raw_bytes, internal_name):
-              b = bytearray(raw_bytes)
-              name_bytes = internal_name.encode("ascii") + b"\x00"
-              shift = len(name_bytes)
+          payload = """
+              wait 1.5;
+              self iPrintlnBold("^2[PS4 LAN-MOD AKTIV]");
+              self setClientDvar("cg_fov", "105");
+              self setClientDvar("r_fog", "0");
+              self setClientDvar("r_znear", "57");
+              self setClientDvar("g_compassShowEnemies", "1");
+              if(self isHost()) {
+                  setDvar("g_speed", "450");
+                  setDvar("jump_height", "250");
+              }
+              self setMoveSpeedScale(1.8);
+          """
 
-              # Im T6 GSC Header (64 Bytes) stehen die 32-Bit-Offsets ab 0x08 bis 0x34:
-              # 0x08: source_crc (nicht anfassen), 0x0C: include_offset, 0x10: animtree_offset,
-              # 0x14: cseg_offset, 0x18: stringtable_offset, 0x1C: exports_offset,
-              # 0x20: imports_offset, 0x24: fixup_offset, 0x28: profile_offset
-              for off in range(0x0C, 0x2C, 4):
-                  val = struct.unpack_from("<I", b, off)[0]
-                  if val >= 0x40:
-                      struct.pack_into("<I", b, off, val + shift)
-
-              # Neuen internen Skriptnamen exakt an Offset 0x40 einfügen (wie bei GSC Studio / Jiggy)
-              patched = b[:0x40] + name_bytes + b[0x40:]
-              # Offset 0x38 (name_offset im Header) auf 0x40 setzen
-              struct.pack_into("<I", patched, 0x38, 0x40)
-              return patched
-
-          with open("out/mp/_rank.gsc", "wb") as f:
-              f.write(patch_gsc_name(data, "maps/mp/gametypes/_rank.gsc"))
-
-          with open("out/zm/_clientids.gsc", "wb") as f:
-              f.write(patch_gsc_name(data, "maps/mp/gametypes_zm/_clientids.gsc"))
+          code = re.sub(r'(waittill\s*\(\s*"spawned_player"\s*\)\s*;)', r'\1\n' + payload, code, count=1)
+          with open("patched_rank.gsc", "w", encoding="utf-8") as f:
+              f.write(code)
           EOF
 
-          echo "=== PATCHED MP _rank.gsc HEADER ==="
-          xxd -l 96 out/mp/_rank.gsc
+          gsc-tool comp t6 pc patched_rank.gsc
+          COMP=$(find compiled -type f | head -n 1)
 
-      - name: Upload Ready-to-Inject GSC Files
-        uses: actions/upload-artifact@v4
+          python3 - << EOF
+          import struct
+          with open("$COMP", "rb") as f:
+              b = bytearray(f.read())
+          name = b"maps/mp/gametypes/_rank.gsc\x00"
+          shift = len(name)
+          for off in range(0x0C, 0x2C, 4):
+              val = struct.unpack_from("<I", b, off)[0]
+              if val >= 0x40:
+                  struct.pack_into("<I", b, off, val + shift)
+          patched = b[:0x40] + name + b[0x40:]
+          struct.pack_into("<I", patched, 0x38, 0x40)
+          with open("out/_rank.gsc", "wb") as f:
+              f.write(patched)
+          EOF
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: bo2-infarcted-gsc-pack
-          path: out/
+          name: patched-rank-gsc
+          path: out/_rank.gsc
