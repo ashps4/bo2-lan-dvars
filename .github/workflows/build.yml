@@ -13,27 +13,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mono-complete git
 
-      - name: Build Compiler.dll & Run Direct Wrapper
+      - name: Compile MP & ZM _clientids.gsc via Classic C# Compiler
         run: |
           URL1=$(printf "https://%s/%s/%s.git" "github.com" "withmorten" "bo2-gsc-compiler")
           git clone --depth 1 "$URL1" /tmp/t6c
           cd /tmp/t6c
           xbuild /p:Configuration=Release Compiler/Compiler.csproj
-          cat Console/Program.cs
-          cat << 'EOF' > /tmp/Wrap.cs
-          using System;
-          using System.IO;
-          using System.Reflection;
-          class Wrap {
-              static void Main(string[] args) {
-                  var asm = Assembly.LoadFrom("/tmp/t6c/Compiler/bin/Release/Compiler.dll");
-                  var t = asm.GetType("Compiler.ScriptCompiler");
-                  var inst = Activator.CreateInstance(t);
-                  foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)) {
-                      Console.WriteLine("Method: " + m);
-                  }
-              }
-          }
-          EOF
-          mcs -out:/tmp/Wrap.exe /tmp/Wrap.cs
-          mono /tmp/Wrap.exe
+          mcs -r:/tmp/t6c/Compiler/bin/Release/Compiler.dll -r:/tmp/t6c/Compiler/bin/Release/Irony.dll -out:/tmp/t6c/Compiler/bin/Release/Console.exe Console/*.cs
+          cd "$GITHUB_WORKSPACE"
+
+          mkdir -p out/mp out/zm
+          cp lan_dvars.gsc _clientids.gsc
+
+          # 1. Multiplayer: maps/mp/gametypes/_clientids.gsc
+          mono /tmp/t6c/Compiler/bin/Release/Console.exe _clientids.gsc gametypes
+          cp gsc/_clientids.gsc out/mp/_clientids.gsc
+          rm -rf gsc
+
+          # 2. Zombies: maps/mp/gametypes_zm/_clientids.gsc
+          mono /tmp/t6c/Compiler/bin/Release/Console.exe _clientids.gsc gametypes_zm
+          cp gsc/_clientids.gsc out/zm/_clientids.gsc
+
+          echo "=== VERIFIED CLASSIC HEADER ==="
+          xxd -l 96 out/mp/_clientids.gsc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classic-t6-dvars-pack
+          path: out/
