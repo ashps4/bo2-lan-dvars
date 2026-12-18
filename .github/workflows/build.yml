@@ -1,1 +1,40 @@
+name: Build BO2 PS4 GSCC
 
+on:
+  push:
+    paths:
+      - '**.gsc'
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential premake5 zlib1g-dev
+
+      - name: Build xensik gsc-tool
+        run: |
+          REPO="https://github.com"
+          git clone --recursive "$REPO" /tmp/gsc-tool
+          cd /tmp/gsc-tool
+          premake5 gmake
+          make config=release_x64 -j$(nproc)
+
+      - name: Compile GSC to PS4 GSCC
+        run: |
+          mkdir -p out
+          GSC_BIN=$(find /tmp/gsc-tool/bin -type f -name "gsc-tool" | head -n 1)
+          "$GSC_BIN" -m comp -g t6 -s pc lan_dvars.gsc
+          find compiled -type f -exec cp {} out/lan_dvars.gscc \;
+
+      - name: Upload GSCC Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bo2-lan-dvars-gscc
+          path: out/lan_dvars.gscc
